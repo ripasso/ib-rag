@@ -1,0 +1,68 @@
+# IB RAG Configuration
+
+# Embedding model
+embedding:
+  model: "all-MiniLM-L6-v2"
+  chunk_size: 800
+  chunk_overlap: 150
+
+# ChromaDB
+chroma:
+  persist_dir: "./data/chroma_db"
+  collection_prefix: "ib_rag"
+
+# LLM (OpenAI-compatible)
+llm:
+  api_base: "https://api.openai.com/v1"
+  api_key_env: "OPENAI_API_KEY"
+  model: "gpt-4o"
+  temperature: 0.1
+  max_tokens: 1024
+
+# Subjects
+subjects:
+  - name: "Physics"
+    code: "physics"
+    levels: ["SL", "HL"]
+  - name: "Chemistry"
+    code: "chemistry"
+    levels: ["SL", "HL"]
+  - name: "Biology"
+    code: "biology"
+    levels: ["SL", "HL"]
+
+# Command terms and their requirements (IB official)
+command_terms:
+  describe:
+    instruction: "State facts, characteristics, or features. Do not explain why or how."
+  explain:
+    instruction: "Give a detailed account including reasons or causes. Use 'because', 'due to', or 'as a result of'."
+  evaluate:
+    instruction: "Present strengths and weaknesses, then reach a supported conclusion. Use comparative language."
+  compare:
+    instruction: "Give both similarities and differences between two or more items."
+  analyse:
+    instruction: "Break down into components and examine each part's relationship to the whole."
+  discuss:
+    instruction: "Offer a balanced review with a range of arguments, leading to a reasoned conclusion."
+  outline:
+    instruction: "Give a brief summary. Use short, direct statements without elaboration."
+  state:
+    instruction: "Give a specific answer without explanation or elaboration."
+  suggest:
+    instruction: "Propose a solution or hypothesis based on reasoning."
+  determine:
+    instruction: "Calculate or derive the single correct answer. Show working."
+  distinguish:
+    instruction: "Make clear the differences between two or more items."
+
+# Retrieval config
+retrieval:
+  top_k: 5
+  similarity_threshold: 0.4
+  min_sources_for_answer: 2
+
+# Server
+server:
+  host: "0.0.0.0"
+  port: 8000
