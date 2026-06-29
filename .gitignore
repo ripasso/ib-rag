@@ -1,9 +1,4 @@
-node_modules/
-.env
-*.log
-dist/
-.DS_Store
 __pycache__/
-.venv/
-chroma_db/
-data/
+*.pyc
+data/chroma_db/
+.env
