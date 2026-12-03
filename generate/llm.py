@@ -15,9 +15,11 @@ class LLMClient:
         temperature: float = 0.1,
         max_tokens: int = 1024,
     ):
+        # Any OpenAI-compatible server works, e.g. Ollama: OPENAI_BASE_URL=http://localhost:11434/v1
+        api_base = os.environ.get("OPENAI_BASE_URL", api_base)
         api_key = api_key or os.environ.get("OPENAI_API_KEY", "")
         self.client = OpenAI(base_url=api_base, api_key=api_key)
-        self.model = model
+        self.model = os.environ.get("LLM_MODEL", model)
         self.temperature = temperature
         self.max_tokens = max_tokens
 

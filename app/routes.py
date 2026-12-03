@@ -1,11 +1,14 @@
+from pathlib import Path
 from typing import Optional
+
+import yaml
 
 from fastapi import APIRouter
 from pydantic import BaseModel
 
 from retrieve.query import QueryEngine
 from generate.llm import LLMClient
-from generate.prompt import build_system_prompt, build_user_prompt
+from generate.prompt import build_system_prompt
 
 
 class QuestionRequest(BaseModel):
@@ -23,6 +26,7 @@ class AnswerResponse(BaseModel):
 
 
 router = APIRouter()
+COMMAND_TERMS = yaml.safe_load((Path(__file__).parent.parent / "config.yaml").read_text())["command_terms"]
 query_engine = QueryEngine()
 llm_client = LLMClient()
 
@@ -50,15 +54,13 @@ def ask_question(req: QuestionRequest):
     level = req.level or analysis["detected_level"]
     command_term = analysis["command_term"]
 
-    system_prompt = build_system_prompt(subject=subject, level=level, command_term=command_term)
-    user_prompt = build_user_prompt(
-        question=req.question,
-        retrieved_chunks=analysis["results"],
+    system_prompt = build_system_prompt(
         subject=subject,
         level=level,
+        command_term=command_term,
+        command_term_instructions=COMMAND_TERMS,
     )
-
-    response = llm_client.chat(system_prompt=system_prompt, user_prompt=user_prompt)
+    response = llm_client.generate(system_prompt, req.question, analysis["results"])
     sources = format_sources(analysis["results"])
 
     return AnswerResponse(
