@@ -4,11 +4,17 @@ from typing import List, Dict
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+from config import CONFIG
+
 
 class MarkSchemeLoader:
     """Loads and chunks IB mark schemes, syllabi, and examiner reports."""
 
-    def __init__(self, chunk_size: int = 800, chunk_overlap: int = 150):
+    def __init__(
+        self,
+        chunk_size: int = CONFIG["embedding"]["chunk_size"],
+        chunk_overlap: int = CONFIG["embedding"]["chunk_overlap"],
+    ):
         self.splitter = RecursiveCharacterTextSplitter(
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
@@ -62,14 +68,13 @@ class MarkSchemeLoader:
         meta = {
             "subject": subject,
             "doc_type": doc_type,
-            "level": "HL",
+            "level": "both",
         }
 
-        if "SL" in filename or "sl" in str(filename).lower():
-            meta["level"] = "SL"
-
-        if "HL" in filename or "hl" in str(filename).lower():
-            meta["level"] = "HL"
+        # \b treats "_" as part of a word, so check for neighbouring letters instead
+        levels = set(re.findall(r"(?<![a-z])(sl|hl)(?![a-z])", filename.lower()))
+        if len(levels) == 1:
+            meta["level"] = levels.pop().upper()
 
         year_match = re.search(r"(20\d{2})", filename)
         if year_match:
@@ -79,10 +84,11 @@ class MarkSchemeLoader:
         if tz_match:
             meta["timezone"] = tz_match.group(1).upper()
 
-        paper_match = re.search(r"(PAPER|paper|p)(\d)", filename)
+        paper_match = re.search(r"(?<![a-z])(?:paper|p)[ _-]?(\d)", filename.lower())
         if paper_match:
-            meta["paper"] = int(paper_match.group(2))
+            meta["paper"] = int(paper_match.group(1))
 
-        meta["title"] = filename
+        heading = re.search(r"^# (.+)$", text, re.MULTILINE)
+        meta["title"] = heading.group(1).strip() if heading else filename
 
         return meta

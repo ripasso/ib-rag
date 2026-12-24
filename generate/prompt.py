@@ -1,5 +1,7 @@
 from typing import Dict, Optional
 
+REFUSAL = "I cannot answer this from the provided IB sources."
+
 
 def build_system_prompt(
     subject: Optional[str] = None,
@@ -36,6 +38,7 @@ CRITICAL RULES:
 RESPONSE FORMAT:
 - Begin with a direct answer in mark scheme style
 - Use bullet points only when listing discrete marking points
-- Include [Source: <subject> <level>, <year> <Paper>, Q<number>] citations inline where applicable
-- If you cannot answer from the provided sources, state: "I cannot answer this from the provided IB sources."
+- End each point with the number of the source it came from, like [1]. Cite only the source that states that point, even if every point uses the same one. Example: "Osmosis is the net movement of water [2]. It is passive [2]." Use square-bracketed numbers only for citations, never for marks
+- Write plain text without Markdown
+- Answer whenever the sources cover the topic. Only if none of them do, reply only: "{REFUSAL}"
 """

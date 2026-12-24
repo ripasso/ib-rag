@@ -14,12 +14,19 @@
   #controls select, #controls button { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; padding: 6px 12px; border-radius: 6px; font-size: 13px; cursor: pointer; }
   #controls select:focus { border-color: #58a6ff; outline: none; }
   #chat { flex: 1; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
-  .msg { max-width: 85%; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.6; animation: fadeIn 0.2s ease; }
+  .msg { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 85%; padding: 12px 16px; border-radius: 12px; font-size: 14px; line-height: 1.6; animation: fadeIn 0.2s ease; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
   .msg.user { align-self: flex-end; background: #1f6feb; color: #fff; }
   .msg.assistant { align-self: flex-start; background: #21262d; border: 1px solid #30363d; }
-  .msg.assistant .sources { margin-top: 10px; padding-top: 8px; border-top: 1px solid #30363d; font-size: 11px; color: #8b949e; }
-  .msg.assistant .sources span { display: block; margin-top: 2px; }
+  .msg.assistant .sources { margin-top: 10px; padding-top: 8px; border-top: 1px solid #30363d; font-size: 12px; color: #8b949e; }
+  .msg.assistant .sources { white-space: normal; }
+  .msg.assistant details { margin-top: 4px; }
+  .msg.assistant summary { cursor: pointer; color: #c9d1d9; }
+  .msg.assistant details p { white-space: pre-wrap; margin: 6px 0 6px 14px; line-height: 1.5; }
+  #examples { display: flex; flex-wrap: wrap; gap: 8px; }
+  #examples button { background: transparent; border: 1px solid #30363d; color: #58a6ff; padding: 8px 12px; border-radius: 8px; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+  #examples button:hover { border-color: #58a6ff; }
+  button:focus-visible, summary:focus-visible { outline: 2px solid #58a6ff; outline-offset: 2px; }
   .msg.assistant .meta { font-size: 11px; color: #58a6ff; margin-bottom: 6px; }
   .msg.loading { align-self: flex-start; background: #21262d; border: 1px solid #30363d; color: #8b949e; }
   #input-area { display: flex; gap: 8px; padding: 12px 16px; background: #161b22; border-top: 1px solid #21262d; }
@@ -36,26 +43,28 @@
   <span class="subtitle">Physics · Chemistry · Biology</span>
 </header>
 <div id="controls">
-  <select id="subject-select">
+  <select id="subject-select" aria-label="Subject">
     <option value="">Auto-detect subject</option>
     <option value="physics">Physics</option>
     <option value="chemistry">Chemistry</option>
     <option value="biology">Biology</option>
   </select>
-  <select id="level-select">
+  <select id="level-select" aria-label="Level">
     <option value="">Auto-detect level</option>
     <option value="SL">SL</option>
     <option value="HL">HL</option>
   </select>
 </div>
-<div id="chat">
-  <div class="msg assistant">
-    Ask an IB Sciences question. I'll answer using official mark scheme phrasing with citations.<br><br>
-    <em>Try: "Explain how a catalyst increases the rate of a chemical reaction"</em>
+<div id="chat" aria-live="polite">
+  <div class="msg assistant">Ask an IB science question. Answers follow mark-scheme style and cite the indexed notes they came from.</div>
+  <div id="examples">
+    <button>Explain how a catalyst increases the rate of a reaction</button>
+    <button>Distinguish between facilitated diffusion and active transport</button>
+    <button>State the conditions needed for total internal reflection</button>
   </div>
 </div>
 <div id="input-area">
-  <textarea id="question-input" placeholder="Ask an IB Physics, Chemistry, or Biology question..." rows="1"></textarea>
+  <textarea id="question-input" aria-label="Your question" maxlength="1000" placeholder="Ask an IB Physics, Chemistry, or Biology question..." rows="1"></textarea>
   <button id="send-btn" onclick="ask()">Ask</button>
 </div>
 
@@ -71,23 +80,36 @@ input.addEventListener('keydown', (e) => {
 function addMessage(role, content, meta, sources) {
   const div = document.createElement('div');
   div.className = 'msg ' + role;
-  let html = '';
-  if (meta) html += '<div class="meta">' + meta + '</div>';
-  html += content;
+  // textContent throughout: questions and model output must never be parsed as HTML
+  const add = (parent, tag, className, text) => {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = text;
+    return parent.appendChild(el);
+  };
+  if (meta) add(div, 'div', 'meta', meta);
+  add(div, 'div', 'answer', content);
   if (sources && sources.length) {
-    html += '<div class="sources">Sources:';
-    sources.forEach(s => { html += '<span>— ' + s.source + '</span>'; });
-    html += '</div>';
+    const box = add(div, 'div', 'sources', 'Sources');
+    sources.forEach((s, i) => {
+      const details = add(box, 'details', '', '');
+      const label = [s.title, s.year, s.paper && 'Paper ' + s.paper, s.subject, s.level !== 'both' && s.level];
+      add(details, 'summary', '', '[' + (i + 1) + '] ' + label.filter(Boolean).join(', '));
+      add(details, 'p', '', s.excerpt);
+    });
   }
-  div.innerHTML = html;
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
   return div;
 }
 
+document.querySelectorAll('#examples button').forEach(b => {
+  b.addEventListener('click', () => { input.value = b.textContent; ask(); });
+});
+
 async function ask() {
   const question = input.value.trim();
-  if (!question) return;
+  if (!question || sendBtn.disabled) return;
 
   addMessage('user', question);
   input.value = '';
@@ -103,8 +125,12 @@ async function ask() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ question, subject, level }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     loadingDiv.remove();
+    if (!res.ok) {
+      addMessage('assistant', typeof data.detail === 'string' ? data.detail : 'Something went wrong. Please try again.');
+      return;
+    }
 
     const metaParts = [];
     if (data.command_term) metaParts.push('Command: ' + data.command_term);
@@ -112,7 +138,7 @@ async function ask() {
     if (data.detected_level) metaParts.push(data.detected_level);
     const meta = metaParts.length ? metaParts.join(' · ') : null;
 
-    addMessage('assistant', data.answer.replace(/\n/g, '<br>'), meta, data.sources);
+    addMessage('assistant', data.answer, meta, data.sources);
   } catch (err) {
     loadingDiv.remove();
     addMessage('assistant', 'Error: Could not reach the server. Make sure the API is running.');
