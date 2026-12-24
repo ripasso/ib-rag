@@ -9,27 +9,16 @@ embedding:
 # ChromaDB
 chroma:
   persist_dir: "./data/chroma_db"
-  collection_prefix: "ib_rag"
 
-# LLM (OpenAI-compatible)
+# LLM (OpenAI-compatible). OPENAI_BASE_URL and LLM_MODEL override these; the key comes from OPENAI_API_KEY.
 llm:
   api_base: "https://api.openai.com/v1"
-  api_key_env: "OPENAI_API_KEY"
   model: "gpt-4o"
   temperature: 0.1
   max_tokens: 1024
 
 # Subjects
-subjects:
-  - name: "Physics"
-    code: "physics"
-    levels: ["SL", "HL"]
-  - name: "Chemistry"
-    code: "chemistry"
-    levels: ["SL", "HL"]
-  - name: "Biology"
-    code: "biology"
-    levels: ["SL", "HL"]
+subjects: ["physics", "chemistry", "biology"]
 
 # Command terms and their requirements (IB official)
 command_terms:
@@ -59,10 +48,4 @@ command_terms:
 # Retrieval config
 retrieval:
   top_k: 5
-  similarity_threshold: 0.4
-  min_sources_for_answer: 2
-
-# Server
-server:
-  host: "0.0.0.0"
-  port: 8000
+  similarity_threshold: 0.3  # cosine similarity; below this a chunk is treated as irrelevant

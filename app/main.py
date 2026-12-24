@@ -1,4 +1,3 @@
-import yaml
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -6,14 +5,6 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.routes import router
 
-
-def load_config():
-    config_path = Path(__file__).parent.parent / "config.yaml"
-    with open(config_path) as f:
-        return yaml.safe_load(f)
-
-
-config = load_config()
 
 app = FastAPI(
     title="IB RAG",

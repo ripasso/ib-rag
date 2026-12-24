@@ -3,17 +3,19 @@ from typing import List, Dict, Optional
 
 from openai import OpenAI
 
+from config import CONFIG
+
 
 class LLMClient:
     """OpenAI-compatible LLM client for answer generation."""
 
     def __init__(
         self,
-        api_base: str = "https://api.openai.com/v1",
+        api_base: str = CONFIG["llm"]["api_base"],
         api_key: Optional[str] = None,
-        model: str = "gpt-4o",
-        temperature: float = 0.1,
-        max_tokens: int = 1024,
+        model: str = CONFIG["llm"]["model"],
+        temperature: float = CONFIG["llm"]["temperature"],
+        max_tokens: int = CONFIG["llm"]["max_tokens"],
     ):
         # Any OpenAI-compatible server works, e.g. Ollama: OPENAI_BASE_URL=http://localhost:11434/v1
         api_base = os.environ.get("OPENAI_BASE_URL", api_base)
@@ -34,7 +36,7 @@ class LLMClient:
         source_texts = []
         for i, source in enumerate(sources):
             meta = source.get("metadata", {})
-            citation = f"[Source {i+1}: {meta.get('subject', 'IB')} {meta.get('level', '')}, {meta.get('title', 'unknown')}]"
+            citation = f"Source {i+1} ({meta.get('subject', 'IB')}: {meta.get('title', 'unknown')})"
             source_texts.append(f"{citation}\n{source['content']}")
 
         context = "\n\n---\n\n".join(source_texts)
@@ -45,17 +47,14 @@ class LLMClient:
 STUDENT QUESTION:
 {user_question}
 
-Generate an answer using only the IB source material above. Match mark scheme terminology precisely. Cite sources inline."""
-        try:
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_message},
-                ],
-                temperature=self.temperature,
-                max_tokens=self.max_tokens,
-            )
-            return response.choices[0].message.content or ""
-        except Exception as e:
-            return f"Error generating answer: {str(e)}"
+Generate an answer using only the IB source material above. Match mark scheme terminology precisely. End each sentence with the number of its source, like [1]."""
+        response = self.client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_message},
+            ],
+            temperature=self.temperature,
+            max_tokens=self.max_tokens,
+        )
+        return response.choices[0].message.content or ""

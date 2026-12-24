@@ -4,6 +4,7 @@ from typing import List, Dict, Optional
 import chromadb
 from chromadb.config import Settings as ChromaSettings
 
+from config import CONFIG
 from ingest.embedder import Embedder
 from ingest.loader import MarkSchemeLoader
 
@@ -11,7 +12,7 @@ from ingest.loader import MarkSchemeLoader
 class Indexer:
     """Manages ChromaDB ingestion and collection management."""
 
-    def __init__(self, persist_dir: str = "./data/chroma_db", embedder: Optional[Embedder] = None):
+    def __init__(self, persist_dir: str = CONFIG["chroma"]["persist_dir"], embedder: Optional[Embedder] = None):
         self.persist_dir = persist_dir
         os.makedirs(persist_dir, exist_ok=True)
 
@@ -60,7 +61,9 @@ class Indexer:
             except Exception:
                 pass
 
-            collection = self.client.create_collection(name=collection_name)
+            collection = self.client.create_collection(
+                name=collection_name, metadata={"hnsw:space": "cosine"}
+            )
             texts = [d["content"] for d in docs]
             metadatas = [d["metadata"] for d in docs]
             ids = [f"{subject}_{doc_type}_{i}" for i in range(len(docs))]
